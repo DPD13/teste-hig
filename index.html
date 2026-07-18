@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[DEMO autocontida] Assistente Clínico — PAC | Hospital Ivan Goulart</title>
+<style>
+:root{
+  --bg:#f5f7fa; --card:#fff; --text:#1e293b; --muted:#64748b;
+  --primary:#0f4c81; --primary2:#1d6fa5; --border:#dbe3ec;
+  --ok:#166534; --okbg:#ecfdf3; --warn:#9a6700; --warnbg:#fff8e6;
+  --danger:#b42318; --dangerbg:#fff1f0; --info:#123f63; --infobg:#eef6ff;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,Segoe UI,Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}
+.app{max-width:980px;margin:0 auto;padding:24px}
+.header{background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff;padding:24px;border-radius:18px;box-shadow:0 10px 30px rgba(15,76,129,.18)}
+.header h1{margin:0 0 8px;font-size:26px}
+.header p{margin:0;opacity:.92;font-size:13.5px}
+.progress-wrap{margin:18px 0}
+.progress{height:10px;background:#dbe7f0;border-radius:999px;overflow:hidden}
+.progress > div{height:100%;width:0;background:var(--primary2);transition:.25s}
+.progress-label{display:flex;justify-content:space-between;color:var(--muted);font-size:13.5px;margin-top:8px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 6px 18px rgba(15,23,42,.05);margin-bottom:18px}
+.step{display:none}
+.step.active{display:block}
+h2{margin-top:0;font-size:21px;color:var(--primary)}
+h3{margin:18px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.field label{display:block;font-weight:650;margin-bottom:6px;font-size:13.5px}
+.field small{display:block;color:var(--muted);margin-top:5px}
+input[type="number"], select, textarea{
+ width:100%;padding:11px;border:1px solid #bcc9d6;border-radius:10px;font-size:15px;background:#fff
+}
+.choice-group{display:grid;gap:9px}
+.choice{
+ display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid var(--border);
+ border-radius:12px;background:#fbfdff;font-size:13.5px;cursor:pointer
+}
+.choice input{margin-top:3px;transform:scale(1.1);flex-shrink:0}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:18px}
+button{border:0;border-radius:10px;padding:12px 18px;font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-secondary{background:#e8eef4;color:#203040}
+.btn-success{background:#1f7a4d;color:#fff}
+.btn-print{background:var(--primary2);color:#fff}
+.alert{border-left:5px solid;padding:14px 16px;border-radius:10px;margin:12px 0}
+.alert.ok{background:var(--okbg);border-color:var(--ok);color:#124b2a}
+.alert.warn{background:var(--warnbg);border-color:#d59a00;color:#6f5000}
+.alert.danger{background:var(--dangerbg);border-color:var(--danger);color:#7d1a13}
+.alert.info{background:var(--infobg);border-color:var(--primary2);color:var(--info)}
+.badge{display:inline-block;padding:5px 10px;border-radius:999px;background:#eaf2f8;color:var(--primary);font-size:12px;font-weight:750;letter-spacing:.03em;text-transform:uppercase}
+.summary-section{padding:14px 0;border-bottom:1px solid var(--border)}
+.summary-section:last-child{border-bottom:0}
+.summary-section h3{margin:0 0 10px;font-size:15px}
+ul{margin:8px 0;padding-left:22px;font-size:13.5px}
+.hidden{display:none!important}
+.footer-note{font-size:12.5px;color:var(--muted);margin-top:18px}
+.missing{color:#9a6700;font-size:12px;font-weight:600;margin-top:4px}
+.print-header-only{display:none}
+@media(max-width:720px){.grid,.grid-3{grid-template-columns:1fr}.app{padding:14px}.header h1{font-size:21px}}
+@media print{
+ body{background:#fff}.header,.progress-wrap,.nav,.no-print{display:none!important}.app{max-width:none;padding:0}
+ .card{box-shadow:none;border:0;padding:0}.step{display:none!important}#step-result{display:block!important}
+ .print-header-only{display:flex;justify-content:space-between;gap:24px;border-bottom:1px solid #999;padding-bottom:10px;margin-bottom:16px}
+ .print-header-only .field-line{font-size:12.5px;margin-bottom:6px}
+ .print-header-only .field-line b{display:inline-block;min-width:90px;border-bottom:1px solid #999}
+ .summary-section{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <h1>Protocolo de Pneumonia Adquirida na Comunidade</h1>
+    <p>Hospital Ivan Goulart — Assistente clínico interativo · Residência de Clínica Médica (UNIPAMPA)</p>
+  </header>
+
+  <div class="progress-wrap">
+    <div class="progress"><div id="progressBar"></div></div>
+    <div class="progress-label"><span id="stepLabel">Etapa 1 de 7</span><span id="stepName">Triagem</span></div>
+  </div>
+
+  <form id="pacForm" novalidate onsubmit="return false;">
+
+    <section class="card step active" id="step-1">
+      <h2>1. Triagem e sinais vitais</h2>
+      <div class="grid-3">
+        <div class="field"><label>Idade</label><input id="idade" type="number" min="18" max="120"><small>Anos, adultos</small></div>
+        <div class="field"><label>Sexo</label><select id="sexo"><option value="M">Masculino</option><option value="F">Feminino</option></select></div>
+        <div class="field"><label>Frequência respiratória</label><input id="fr" type="number" min="1" max="80"><small>irpm</small></div>
+        <div class="field"><label>Frequência cardíaca</label><input id="fc" type="number" min="1" max="250"><small>bpm</small></div>
+        <div class="field"><label>PAS</label><input id="pas" type="number" min="1" max="300"><small>mmHg</small></div>
+        <div class="field"><label>PAD</label><input id="pad" type="number" min="1" max="200"><small>mmHg</small></div>
+        <div class="field"><label>PAM (opcional)</label><input id="pam" type="number" min="1" max="200"><small>mmHg</small></div>
+        <div class="field"><label>SpO₂ em ar ambiente</label><input id="spo2" type="number" min="40" max="100"><small>%</small></div>
+        <div class="field"><label>Temperatura</label><input id="temp" type="number" min="30" max="45" step="0.1"><small>°C</small></div>
+        <div class="field"><label>Ureia sérica (mg/dL, opcional)</label><input id="ureiaValor" type="number" min="0" max="400"><small>Alimenta CURB-65, PSI e ATS/IDSA</small></div>
+        <div class="field"><label>Esse valor é...</label>
+          <select id="ureiaTipo">
+            <option value="bun">BUN (ureia nitrogenada)</option>
+            <option value="urea">Ureia total (valor direto do laboratório)</option>
+            <option value="indisponivel">Não sei / não disponível</option>
+          </select>
+          <small>Na dúvida, confira no laudo — a maioria dos laboratórios no Brasil relata Ureia total, não BUN.</small>
+        </div>
+        <div class="field"><label>Retentor crônico de CO₂?</label><select id="retentor"><option value="nao">Não</option><option value="sim">Sim</option></select></div>
+      </div>
+      <h3>Sinais de alerta adicionais</h3>
+      <div class="choice-group" id="rfContainer"></div>
+      <div id="triageAlert"></div>
+      <div class="nav"><span></span><button type="button" class="btn-primary" onclick="PACUi.nextStep()">Próximo</button></div>
+    </section>
+
+    <section class="card step" id="step-2">
+      <h2>2. Suspeita e confirmação diagnóstica</h2>
+      <h3>Sintomas e achados compatíveis</h3>
+      <div class="grid" id="sintomasContainer"></div>
+      <div class="grid" style="margin-top:16px">
+        <div class="field">
+          <label>Novo infiltrado pulmonar em imagem?</label>
+          <select id="infiltrado">
+            <option value="">Selecione</option>
+            <option value="sim">Sim</option>
+            <option value="nao">Não</option>
+            <option value="nao_realizado">Imagem não realizada / inconclusiva</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Início fora do hospital ou até 48h da admissão?</label>
+          <select id="comunitaria">
+            <option value="">Selecione</option>
+            <option value="sim">Sim</option>
+            <option value="nao">Não</option>
+          </select>
+        </div>
+      </div>
+      <label class="choice" style="margin-top:14px"><input id="alternativo" type="checkbox"> Existe diagnóstico alternativo mais provável</label>
+      <div id="diagnosticAlert"></div>
+      <div class="nav"><button type="button" class="btn-secondary" onclick="PACUi.prevStep()">Voltar</button><button type="button" class="btn-primary" onclick="PACUi.nextStep()">Próximo</button></div>
+    </section>
+
+    <section class="card step" id="step-3">
+      <h2>3. Comorbidades e dados para o PSI</h2>
+      <div class="choice-group" id="comorbContainer"></div>
+      <h3>Exames laboratoriais (opcionais — usados no PSI)</h3>
+      <div class="grid-3">
+        <div class="field"><label>pH arterial</label><input id="ph" type="number" step="0.01"></div>
+        <div class="field"><label>Sódio (mEq/L)</label><input id="sodio" type="number"></div>
+        <div class="field"><label>Glicemia (mg/dL)</label><input id="glicemia" type="number"></div>
+        <div class="field"><label>Hematócrito (%)</label><input id="hto" type="number"></div>
+      </div>
+      <label class="choice"><input id="derrame" type="checkbox"> Derrame pleural à radiografia de tórax</label>
+      <div class="nav"><button type="button" class="btn-secondary" onclick="PACUi.prevStep()">Voltar</button><button type="button" class="btn-primary" onclick="PACUi.nextStep()">Próximo</button></div>
+    </section>
+
+    <section class="card step" id="step-4">
+      <h2>4. Gravidade — CURB-65 / CRB-65 / PSI / ATS-IDSA</h2>
+      <div id="severityPreview"></div>
+      <h3>Critérios ATS/IDSA — maiores (1 já indica UTI)</h3>
+      <div class="choice-group" id="atsMajContainer"></div>
+      <h3>Critérios ATS/IDSA — menores (≥3 sugerem gravidade)</h3>
+      <div class="choice-group" id="atsMinContainer"></div>
+      <div class="nav"><button type="button" class="btn-secondary" onclick="PACUi.prevStep()">Voltar</button><button type="button" class="btn-primary" onclick="PACUi.nextStep()">Próximo</button></div>
+    </section>
+
+    <section class="card step" id="step-5">
+      <h2>5. Fatores que modificam o local de tratamento</h2>
+      <div class="choice-group" id="socialContainer"></div>
+      <div class="nav"><button type="button" class="btn-secondary" onclick="PACUi.prevStep()">Voltar</button><button type="button" class="btn-primary" onclick="PACUi.nextStep()">Próximo</button></div>
+    </section>
+
+    <section class="card step" id="step-6">
+      <h2>6. Risco microbiológico e comorbidades</h2>
+      <h3>Fatores de risco para MRSA</h3>
+      <div class="choice-group" id="mrsaContainer"></div>
+      <h3>Fatores de risco para Pseudomonas</h3>
+      <div class="choice-group" id="pseudoContainer"></div>
+      <div class="grid" style="margin-top:16px">
+        <label class="choice"><input id="alergia" type="checkbox"> Alergia grave a betalactâmicos</label>
+        <label class="choice"><input id="esbl" type="checkbox"> Risco de Enterobacterales produtores de ESBL / colonização prévia</label>
+      </div>
+      <div class="nav"><button type="button" class="btn-secondary" onclick="PACUi.prevStep()">Voltar</button><button type="button" class="btn-primary" onclick="PACUi.nextStep()">Próximo</button></div>
+    </section>
+
+    <section class="card step" id="step-7">
+      <h2>7. Confirmação antes de gerar a conduta</h2>
+      <div class="alert info">Revise os dados. O sistema vai calcular gravidade, local sugerido, exames, suporte e antibioticoterapia conforme as regras do protocolo institucional.</div>
+      <div id="reviewBox"></div>
+      <div class="nav"><button type="button" class="btn-secondary" onclick="PACUi.prevStep()">Voltar</button><button type="button" class="btn-success" onclick="PACUi.generateResult()">Gerar resultado</button></div>
+    </section>
+
+    <section class="card step" id="step-result">
+      <h2>Resultado da avaliação</h2>
+      <div id="resultContent"></div>
+      <div class="nav no-print">
+        <button type="button" class="btn-secondary" onclick="PACUi.resetAll()">Nova avaliação</button>
+        <div>
+          <button type="button" class="btn-secondary" onclick="PACOutput.copyResult()">Copiar resumo</button>
+          <button type="button" class="btn-print" onclick="PACOutput.printResult()">🖨️ Imprimir / salvar em PDF</button>
+        </div>
+      </div>
+      <p class="footer-note">Ferramenta de apoio baseada no protocolo institucional de PAC do Hospital Ivan Goulart. Não substitui julgamento clínico, avaliação médica presencial nem o protocolo institucional vigente.</p>
+    </section>
+
+  </form>
+</div>
+
+<!-- As 4 camadas, carregadas em ordem de dependência -->
+<script>
+/* ==========================================================================
+   CAMADA 1 — DADOS
+   ==========================================================================
+   Esta camada guarda só CONTEÚDO do protocolo: listas de critérios, pesos
+   de pontuação, textos de conduta. Nenhuma função daqui calcula nada nem
+   toca no DOM. Se o protocolo institucional mudar (ex: dose de um
+   antibiótico, um novo critério), a edição deve acontecer só neste arquivo.
+
+   Ao portar para um app nativo (React Native, Flutter etc.), este arquivo
+   pode ser reaproveitado quase sem alteração — vira um JSON de configuração.
+   ========================================================================== */
+
+window.PACData = {
+
+  meta: {
+    titulo: "Protocolo de Pneumonia Adquirida na Comunidade",
+    instituicao: "Hospital Ivan Goulart — Residência de Clínica Médica (UNIPAMPA)",
+    versao: "2026",
+  },
+
+  // ---- Sinais de alerta marcados manualmente (os derivados de sinais
+  // vitais numéricos ficam no ENGINE, não aqui) --------------------------
+  // `grave: true` = por si só já indica encaminhamento imediato para sala de
+  // emergência/avaliação de UTI. Os demais entram na lista de alerta e nos
+  // escores (CURB-65/PSI/ATS-IDSA), mas não pulam a fila sozinhos.
+  redFlagsManuais: [
+    { id: "consciencia", label: "Alteração do nível de consciência", grave: false },
+    { id: "confusaoAguda", label: "Confusão mental aguda", grave: false },
+    { id: "cianose", label: "Cianose", grave: false },
+    { id: "musculatura", label: "Uso importante de musculatura acessória", grave: false },
+    { id: "exaustao", label: "Exaustão respiratória", grave: true },
+    { id: "choque", label: "Choque séptico suspeito", grave: true },
+    { id: "altofluxo", label: "Necessidade de oxigênio suplementar de alto fluxo", grave: true },
+  ],
+  spo2GraveLimite: 85, // SpO2 abaixo disso = hipoxemia grave, também aciona emergência imediata
+
+  // ---- Ureia sérica: no protocolo, os pontos de corte estão descritos em
+  // BUN (ureia nitrogenada), mas muitos laboratórios no Brasil reportam
+  // Ureia total — por isso a interface pergunta qual foi o valor informado.
+  // Fator de conversão aproximado: Ureia (mg/dL) ≈ BUN (mg/dL) × 2,14.
+  ureiaThresholds: {
+    bun: { curb: 20, psi: 30, ats: 20 },      // "> 20", ">= 30", ">= 20" respectivamente
+    urea: { curb: 42, psi: 64.2, ats: 42 },
+  },
+
+  // ---- Sintomas / achados para confirmação diagnóstica -------------------
+  sintomas: [
+    { id: "tosse", label: "Tosse" },
+    { id: "expect", label: "Expectoração" },
+    { id: "febre", label: "Febre ou hipotermia" },
+    { id: "dispneia", label: "Dispneia" },
+    { id: "dor", label: "Dor torácica ventilatório-dependente" },
+    { id: "estertores", label: "Estertores ou outro achado focal ao exame" },
+  ],
+
+  // ---- Comorbidades / condições de base (alimentam PSI + escolha de ATB) -
+  comorbidades: [
+    { id: "dm", label: "Diabetes mellitus" },
+    { id: "dpoc", label: "DPOC ou outra pneumopatia crônica" },
+    { id: "icc", label: "Insuficiência cardíaca (ICC) / doença cardiovascular relevante" },
+    { id: "cerebrovascular", label: "Doença cerebrovascular (AVC prévio)" },
+    { id: "renal", label: "Doença renal crônica" },
+    { id: "hepatica", label: "Doença hepática crônica" },
+    { id: "etilismo", label: "Etilismo" },
+    { id: "neoplasia", label: "Neoplasia ativa" },
+    { id: "imuno", label: "Imunossupressão" },
+    { id: "institucionalizado", label: "Institucionalização (ILPI)" },
+  ],
+
+  // ---- Critérios ATS/IDSA -------------------------------------------------
+  atsMaiores: [
+    { id: "vm", label: "Necessidade de ventilação mecânica invasiva" },
+    { id: "vasopressor", label: "Choque séptico com necessidade de vasopressores" },
+  ],
+  // Itens marcados manualmente. FR ≥30, confusão, uremia e hipotermia NÃO
+  // aparecem aqui — o motor já deriva esses 4 automaticamente dos sinais
+  // vitais e da ureia informados na etapa 1, para não pedir a mesma
+  // informação duas vezes.
+  atsMenores: [
+    { id: "pf250", label: "PaO₂/FiO₂ ≤ 250" },
+    { id: "multilobar", label: "Infiltrado multilobar" },
+    { id: "leucopenia", label: "Leucopenia (< 4.000/mm³)" },
+    { id: "plaquetopenia", label: "Plaquetopenia (< 100.000/mm³)" },
+    { id: "volAgg", label: "Hipotensão necessitando reposição volêmica agressiva" },
+  ],
+
+  // ---- Fatores de risco microbiológico ------------------------------------
+  fatoresMRSA: [
+    { id: "colonizacao", label: "Colonização, infecção prévia ou cultura respiratória recente positiva para MRSA" },
+    { id: "posInfluenza", label: "Pneumonia pós-influenza" },
+    { id: "necrose", label: "Necrose pulmonar ou empiema" },
+    { id: "hospAtb", label: "Hospitalização recente com antibiótico IV nos últimos 90 dias" },
+  ],
+  fatoresPseudomonas: [
+    { id: "colonizacao", label: "Colonização ou infecção prévia por Pseudomonas" },
+    { id: "bronquiectasias", label: "Bronquiectasias ou fibrose cística" },
+    { id: "dpocGrave", label: "DPOC grave com colonização conhecida" },
+    { id: "hospAtb", label: "Hospitalização recente com antibiótico IV nos últimos 90 dias" },
+    { id: "posObstrutiva", label: "Pneumonia pós-obstrutiva" },
+    { id: "sepseGrave", label: "Sepse grave" },
+  ],
+
+  // ---- Fatores sociais/funcionais que modificam o local de tratamento ----
+  fatoresSociais: [
+    { id: "viaOral", label: "Incapacidade de ingerir dieta ou medicação por via oral" },
+    { id: "comorbDescomp", label: "Comorbidade importante descompensada" },
+    { id: "fragilidade", label: "Fragilidade importante / incapacidade de autocuidado" },
+    { id: "vomitos", label: "Vômitos persistentes ou incapacidade de manter hidratação oral" },
+    { id: "broncoasp", label: "Alto risco de broncoaspiração" },
+    { id: "falhaAmb", label: "Falha de tratamento ambulatorial prévio" },
+    { id: "semSuporte", label: "Ausência de suporte familiar / seguimento ambulatorial inviável" },
+    { id: "oxigenio", label: "Necessidade de oxigenoterapia" },
+  ],
+
+  // ---- Pesos do PSI (Pneumonia Severity Index) ----------------------------
+  psiPesos: {
+    institucionalizado: 10,
+    neoplasia: 30,
+    hepatica: 20,
+    icc: 10,
+    cerebrovascular: 10,
+    renal: 10,
+    alteracaoMental: 20,
+    fr30: 20,
+    pas90: 20,
+    tempAnormal: 15,
+    fc125: 10,
+    phBaixo: 30,
+    ureia30: 20,
+    sodioBaixo: 20,
+    glicemiaAlta: 10,
+    htoBaixo: 10,
+    hipoxemia: 10,
+    derramePleural: 10,
+  },
+  psiClasses: [
+    { max: 0, classe: "I", texto: "Mortalidade < 1% — tratamento ambulatorial." },
+    { max: 70, classe: "II", texto: "Mortalidade ~0,6% — tratamento ambulatorial." },
+    { max: 90, classe: "III", texto: "Mortalidade ~1–3% — observação ou internação breve, reavaliar em 12–24h." },
+    { max: 130, classe: "IV", texto: "Mortalidade ~8–10% — internação hospitalar." },
+    { max: Infinity, classe: "V", texto: "Mortalidade ~27–30% — internação; avaliar UTI." },
+  ],
+
+  // ---- Textos de antibioticoterapia (usados pelo ENGINE para montar a
+  // conduta final; mantidos como dados para facilitar atualização) --------
+  antibioticos: {
+    ambulatorialAlergia: [
+      "Levofloxacino 750 mg VO 1x/dia OU Moxifloxacino 400 mg VO 1x/dia.",
+      "Revisar contraindicações, interações e função renal.",
+    ],
+    ambulatorialSemComorbidade: [
+      "Amoxicilina 1 g VO 8/8h.",
+      "Alternativas: Doxiciclina 100 mg VO 12/12h; Azitromicina apenas se resistência local a macrolídeos for baixa.",
+    ],
+    ambulatorialComComorbidade: [
+      "Amoxicilina/Clavulanato 875/125 mg VO 12/12h + Azitromicina 500 mg VO no 1º dia, seguida de 250 mg VO 1x/dia até completar 5 dias.",
+      "Alternativa: Amoxicilina/Clavulanato + Doxiciclina 100 mg VO 12/12h.",
+      "Outras alternativas: Levofloxacino 750 mg VO 1x/dia ou Moxifloxacino 400 mg VO 1x/dia.",
+    ],
+    hospAlergia: [
+      "Levofloxacino 750 mg IV/VO 1x/dia (preferencial se houver também risco para Pseudomonas com contraindicação a macrolídeo) OU Moxifloxacino 400 mg IV/VO 1x/dia.",
+    ],
+    hospSemRisco: [
+      "Ceftriaxona 2 g IV 1x/dia + Azitromicina 500 mg IV/VO 1x/dia.",
+    ],
+    hospPseudomonas: [
+      "Piperacilina/Tazobactam 4,5 g IV 6/6h OU Cefepime 2 g IV 8/8h.",
+      "Associar Azitromicina 500 mg IV/VO 1x/dia (ou Levofloxacino 750 mg IV/VO 1x/dia se contraindicação a macrolídeo).",
+    ],
+    mrsaAdd: "Adicionar Vancomicina 15 mg/kg IV 12/12h OU Linezolida 600 mg IV/VO 12/12h.",
+    esblNota: "Considerar Meropenem 1 g IV 8/8h em vez do betalactâmico acima, conforme epidemiologia local / colonização prévia (risco de ESBL).",
+    ajusteRenal: "Ajustar doses conforme função renal e dados microbiológicos disponíveis.",
+  },
+
+  duracao: {
+    naoComplicada: "3–5 dias, desde que o paciente atinja e mantenha critérios de estabilidade clínica.",
+    grave: "Mínimo de 5 dias, com reavaliação diária; manter critérios de estabilidade por 48h antes de suspender.",
+    individualizar: "Individualizar conforme agente identificado e resposta clínica (MRSA/Pseudomonas/empiema).",
+  },
+
+  criteriosEstabilidade: [
+    "Temperatura ≤ 37,8°C",
+    "Frequência cardíaca ≤ 100 bpm",
+    "Frequência respiratória ≤ 24 irpm",
+    "PAS ≥ 90 mmHg",
+    "Saturação adequada com O₂ mínimo ou em ar ambiente",
+    "Estado mental basal",
+    "Aceitação de dieta e medicações por via oral",
+  ],
+
+};
+
+</script>
+<script>
+/* ==========================================================================
+   CAMADA 2 — MOTOR DE DECISÃO (ENGINE)
+   ==========================================================================
+   Funções PURAS: recebem um objeto `answers` (as respostas do formulário,
+   já organizadas) e devolvem resultados calculados. Nada aqui lê ou escreve
+   no DOM, nada aqui sabe que existe uma tela — só recebe dados e devolve
+   dados, usando o conteúdo definido em window.PACData.
+
+   Isso é o que torna fácil migrar para um app depois: esta camada pode ser
+   testada isoladamente (dar um objeto de entrada, conferir a saída) e
+   reaproveitada em qualquer front-end (web, mobile, CLI).
+   ========================================================================== */
+
+window.PACEngine = (function (Data) {
+
+  function num(v) { return (v === "" || v === null || v === undefined || isNaN(v)) ? null : Number(v); }
+
+  // ---- Ureia/BUN --------------------------------------------------------
+  // O protocolo define os pontos de corte em BUN, mas nem todo laboratório
+  // relata BUN — por isso o médico escolhe qual unidade digitou, e aqui a
+  // gente aplica o limite certo para cada caso.
+  function nitrogen(a) {
+    const valor = num(a.ureiaValor);
+    const T = Data.ureiaThresholds;
+    if (a.ureiaTipo === "indisponivel" || valor === null) {
+      return { curb: false, psi: false, ats: false, missing: true };
+    }
+    const t = a.ureiaTipo === "urea" ? T.urea : T.bun;
+    return {
+      curb: valor > t.curb,
+      psi: valor >= t.psi,
+      ats: valor >= t.ats,
+      missing: false,
+    };
+  }
+
+  // ---- Sinais de alerta ---------------------------------------------------
+  // "Automáticos" vêm dos sinais vitais numéricos. "Manuais" vêm dos
+  // checkboxes clínicos. Alguns (marcados como `grave` em data.js, ou
+  // hipoxemia muito intensa) pulam direto para atendimento de emergência;
+  // os demais entram na lista de alerta e alimentam os escores, mas não
+  // decidem o local de tratamento sozinhos.
+  function redFlagsAutomaticos(a) {
+    const flags = [];
+    const spo2Limite = a.retentor ? 88 : 90;
+    if (num(a.spo2) !== null && a.spo2 < spo2Limite) flags.push({ label: "SpO₂ abaixo do limite seguro (" + a.spo2 + "%)", grave: a.spo2 < Data.spo2GraveLimite });
+    if (num(a.fr) !== null && a.fr >= 30) flags.push({ label: "Frequência respiratória ≥ 30 irpm", grave: false });
+    if ((num(a.pas) !== null && a.pas < 90) || (num(a.pam) !== null && a.pam < 65)) flags.push({ label: "Hipotensão arterial", grave: false });
+    if (num(a.fc) !== null && a.fc > 125) flags.push({ label: "Frequência cardíaca > 125 bpm", grave: false });
+    return flags;
+  }
+
+  function redFlagsManuais(a) {
+    return Data.redFlagsManuais
+      .filter(f => a.rf && a.rf[f.id])
+      .map(f => ({ label: f.label, grave: !!f.grave }));
+  }
+
+  function redFlagsTotais(a) {
+    return redFlagsAutomaticos(a).concat(redFlagsManuais(a));
+  }
+
+  // ---- CURB-65 / CRB-65 ---------------------------------------------------
+  function calcCURB65(a) {
+    const nit = nitrogen(a);
+    const itens = [];
+    let score = 0;
+    const add = (cond, label) => { if (cond) { score++; itens.push(label); } };
+    add(!!(a.rf && a.rf.confusaoAguda), "Confusão mental");
+    add(nit.curb, "Ureia/BUN acima do ponto de corte");
+    add(num(a.fr) !== null && a.fr >= 30, "FR ≥ 30 irpm");
+    add((num(a.pas) !== null && a.pas < 90) || (num(a.pad) !== null && a.pad <= 60), "PAS < 90 ou PAD ≤ 60 mmHg");
+    add(num(a.idade) !== null && a.idade >= 65, "Idade ≥ 65 anos");
+    return { score, itens, incompleto: nit.missing };
+  }
+
+  function calcCRB65(a) {
+    // Igual ao CURB-65, mas sem o item "ureia" — útil quando não há laboratório.
+    let score = 0;
+    if (a.rf && a.rf.confusaoAguda) score++;
+    if (num(a.fr) !== null && a.fr >= 30) score++;
+    if ((num(a.pas) !== null && a.pas < 90) || (num(a.pad) !== null && a.pad <= 60)) score++;
+    if (num(a.idade) !== null && a.idade >= 65) score++;
+    return { score };
+  }
+
+  // ---- PSI (Pneumonia Severity Index) -------------------------------------
+  function calcPSI(a) {
+    const idade = num(a.idade);
+    if (idade === null) return { classe: "—", texto: "Informe ao menos a idade para calcular o PSI.", disponivel: false };
+
+    const c = a.comorb || {};
+    const fr = num(a.fr), pas = num(a.pas), fc = num(a.fc), temp = num(a.temp);
+    const confusao = !!(a.rf && a.rf.confusaoAguda);
+    const nit = nitrogen(a);
+
+    const classeI = idade < 50 && !c.neoplasia && !c.icc && !c.cerebrovascular && !c.renal &&
+      !confusao && (fc === null || fc < 125) && (fr === null || fr < 30) &&
+      (pas === null || pas >= 90) && (temp === null || (temp >= 35 && temp <= 40));
+
+    if (classeI) {
+      return { classe: "I", pontos: null, itens: [], disponivel: true, textoExtra: "Preenche os critérios do algoritmo de Classe I — pontuação completa dispensada." };
+    }
+
+    const P = Data.psiPesos;
+    const itens = [];
+    let score = 0;
+    const add = (pts, label) => { score += pts; itens.push([label, pts]); };
+
+    add(a.sexo === "F" ? idade - 10 : idade, "Idade" + (a.sexo === "F" ? " (mulher, -10)" : ""));
+    if (c.institucionalizado) add(P.institucionalizado, "Institucionalização");
+    if (c.neoplasia) add(P.neoplasia, "Neoplasia");
+    if (c.hepatica) add(P.hepatica, "Doença hepática");
+    if (c.icc) add(P.icc, "Insuficiência cardíaca");
+    if (c.cerebrovascular) add(P.cerebrovascular, "Doença cerebrovascular");
+    if (c.renal) add(P.renal, "Doença renal");
+    if (confusao) add(P.alteracaoMental, "Alteração do estado mental");
+    if (fr !== null && fr >= 30) add(P.fr30, "FR ≥ 30 irpm");
+    if (pas !== null && pas < 90) add(P.pas90, "PAS < 90 mmHg");
+    if (temp !== null && (temp < 35 || temp >= 40)) add(P.tempAnormal, "Temp < 35°C ou ≥ 40°C");
+    if (fc !== null && fc >= 125) add(P.fc125, "FC ≥ 125 bpm");
+
+    const labs = a.psiLabs || {};
+    const ph = num(labs.ph), sodio = num(labs.sodio), glicemia = num(labs.glicemia), hto = num(labs.hto);
+    const spo2 = num(a.spo2);
+    let labsFaltando = 0;
+    if (ph === null) labsFaltando++; else if (ph < 7.35) add(P.phBaixo, "pH < 7,35");
+    if (nit.missing) labsFaltando++; else if (nit.psi) add(P.ureia30, "Ureia/BUN acima do ponto de corte");
+    if (sodio === null) labsFaltando++; else if (sodio < 130) add(P.sodioBaixo, "Sódio < 130 mEq/L");
+    if (glicemia === null) labsFaltando++; else if (glicemia >= 250) add(P.glicemiaAlta, "Glicemia ≥ 250 mg/dL");
+    if (hto === null) labsFaltando++; else if (hto < 30) add(P.htoBaixo, "Hematócrito < 30%");
+    if (spo2 === null) labsFaltando++; else if (spo2 < 90) add(P.hipoxemia, "SpO₂ < 90%");
+    if (labs.derrame) add(P.derramePleural, "Derrame pleural");
+
+    let faixa = Data.psiClasses.find(f => score <= f.max);
+    return {
+      classe: faixa.classe, pontos: score, itens, disponivel: true,
+      textoExtra: faixa.texto, labsFaltando
+    };
+  }
+
+  // ---- ATS/IDSA ------------------------------------------------------------
+  // FR≥30, confusão, uremia e hipotermia são derivados automaticamente dos
+  // sinais vitais/ureia (não pedimos de novo); os demais são marcados à mão.
+  function calcATS(a) {
+    const maj = a.atsMaj || {};
+    const min = a.atsMin || {};
+    const nit = nitrogen(a);
+    const fr = num(a.fr), temp = num(a.temp);
+    const confusao = !!(a.rf && a.rf.confusaoAguda);
+
+    const majItens = Data.atsMaiores.filter(c => maj[c.id]).map(c => c.label);
+
+    const minItens = Data.atsMenores.filter(c => min[c.id]).map(c => c.label);
+    if (fr !== null && fr >= 30) minItens.push("FR ≥ 30 irpm");
+    if (confusao) minItens.push("Confusão / desorientação");
+    if (nit.ats) minItens.push("Uremia (BUN ≥ 20 mg/dL ou equivalente)");
+    if (temp !== null && temp < 36) minItens.push("Hipotermia (< 36°C)");
+
+    const majCount = majItens.length;
+    const minCount = minItens.length;
+    return { majCount, minCount, majItens, minItens, grave: majCount > 0 || minCount >= 3 };
+  }
+
+  // ---- Confirmação diagnóstica ---------------------------------------------
+  function diagnostico(a) {
+    const nSintomas = Data.sintomas.filter(s => a.sintomas && a.sintomas[s.id]).length;
+    if (a.alternativo) return { label: "Diagnóstico alternativo mais provável — reavaliar hipótese", confirmed: false };
+    if (a.comunitaria !== "sim") return { label: "Não compatível com PAC comunitária pelo contexto informado", confirmed: false };
+    if (a.infiltrado === "sim" && nSintomas >= 1) return { label: "PAC confirmada clínica e radiologicamente", confirmed: true };
+    if (a.infiltrado === "nao_realizado" && nSintomas >= 2) return { label: "PAC altamente provável — confirmar por imagem quando possível", confirmed: true };
+    if (a.infiltrado === "nao") return { label: "PAC não confirmada — reavaliar diagnóstico diferencial", confirmed: false };
+    return { label: "PAC não confirmada — dados insuficientes", confirmed: false };
+  }
+
+  // ---- Local de tratamento ---------------------------------------------
+  // Só os red flags "graves" (choque, exaustão, O2 de alto fluxo, hipoxemia
+  // intensa) mandam direto para emergência/UTI. Os outros red flags continuam
+  // visíveis e continuam alimentando CURB-65/PSI/ATS-IDSA, mas o local de
+  // tratamento passa pela cascata normal de escores.
+  function localTratamento(a, rf, curb, psi, ats) {
+    const social = a.social || {};
+    const socialCount = Data.fatoresSociais.filter(f => social[f.id]).length;
+    const rfGraves = rf.filter(f => f.grave);
+
+    if (rfGraves.length > 0) {
+      return { nivel: "urgente", badge: "URGENTE", texto: "Atendimento imediato — sala de emergência (ABCDE)",
+        motivo: "Sinal de alerta grave presente (" + rfGraves.map(f => f.label).join(", ") + "). Priorizar estabilização; considerar protocolo institucional de sepse." };
+    }
+    if (ats.grave || curb.score >= 3 || psi.classe === "V") {
+      return { nivel: "uti", badge: "UTI", texto: "Internação hospitalar — avaliar UTI",
+        motivo: "Critério(s) maior(es) ou ≥3 menores do ATS/IDSA, e/ou CURB-65 ≥3, e/ou PSI Classe V." };
+    }
+    if (psi.classe === "IV" || (curb.score >= 2 && (social.oxigenio || social.viaOral || social.comorbDescomp))) {
+      return { nivel: "enfermaria", badge: "ENFERMARIA", texto: "Internação em enfermaria",
+        motivo: "PSI Classe IV e/ou CURB-65 ≥2 associado a necessidade de O₂, incapacidade de via oral ou descompensação de comorbidade." };
+    }
+    if (curb.score === 2 || psi.classe === "III") {
+      return { nivel: "observacao", badge: "OBSERVAÇÃO", texto: "Observação ou internação de curta permanência (reavaliar em 12–24h)",
+        motivo: "CURB-65 = 2 e/ou PSI Classe III, sem outros critérios de gravidade associados." };
+    }
+    if (rf.length > 0) {
+      return { nivel: "reavaliar", badge: "REAVALIAR", texto: "Reavaliar com atenção apesar do escore favorável",
+        motivo: "Sinal(is) de alerta presente(s) (" + rf.map(f => f.label).join(", ") + "), mesmo sem critério grave isolado — não tratar como ambulatorial de rotina." };
+    }
+    if (socialCount > 0) {
+      return { nivel: "reavaliar", badge: "REAVALIAR", texto: "Internação recomendada apesar do escore favorável",
+        motivo: "Fator(es) social(is)/funcional(is) presente(s) — indicam internação mesmo com baixo risco pelas escalas." };
+    }
+    return { nivel: "ambulatorial", badge: "AMBULATORIAL", texto: "Tratamento ambulatorial",
+      motivo: "CURB-65 0–1 e/ou PSI Classe I/II, sem sinais de alerta ou fatores sociais desfavoráveis." };
+  }
+
+  // ---- Antibioticoterapia ---------------------------------------------
+  // Só sugere esquema se o diagnóstico de PAC estiver confirmado (ou
+  // altamente provável) — do contrário, pede para reavaliar a hipótese.
+  function antibiotico(a, local, diag) {
+    if (!diag.confirmed) {
+      return [["Diagnóstico não confirmado", ["Reavaliar a hipótese de PAC antes de indicar antibioticoterapia dirigida a esse quadro."]]];
+    }
+    const c = a.comorb || {};
+    const comorbidadeAmbulatorial = c.dm || c.dpoc || c.icc || c.renal || c.hepatica || c.etilismo || c.neoplasia || c.imuno;
+    const mrsa = a.micro && a.micro.mrsa || {};
+    const pseudo = a.micro && a.micro.pseudo || {};
+    const mrsaPositivo = Data.fatoresMRSA.some(f => mrsa[f.id]);
+    const pseudoPositivo = Data.fatoresPseudomonas.some(f => pseudo[f.id]);
+    const alergia = !!(a.micro && a.micro.alergia);
+    const esbl = !!(a.micro && a.micro.esbl);
+    const AB = Data.antibioticos;
+    const linhas = [];
+
+    if (local.nivel === "ambulatorial") {
+      if (alergia) linhas.push(["Alergia grave a betalactâmicos", AB.ambulatorialAlergia]);
+      else if (comorbidadeAmbulatorial) linhas.push(["Com comorbidades", AB.ambulatorialComComorbidade]);
+      else linhas.push(["Sem comorbidades", AB.ambulatorialSemComorbidade]);
+      return linhas;
+    }
+
+    // hospitalar (enfermaria, observação, reavaliar, UTI, urgente)
+    if (alergia) {
+      linhas.push(["Alergia grave a betalactâmicos", AB.hospAlergia]);
+    } else if (pseudoPositivo) {
+      linhas.push(["Risco para Pseudomonas", AB.hospPseudomonas]);
+    } else {
+      linhas.push(["Sem risco para Pseudomonas", AB.hospSemRisco]);
+    }
+    if (mrsaPositivo) linhas.push(["Cobertura para MRSA", [AB.mrsaAdd]]);
+    if (esbl) linhas.push(["Risco de ESBL", [AB.esblNota]]);
+    linhas.push(["Ajuste geral", [AB.ajusteRenal]]);
+    return linhas;
+  }
+
+  // ---- Exames sugeridos ---------------------------------------------------
+  function exames(a, local) {
+    const lista = ["Radiografia de tórax"];
+    if (local.nivel !== "ambulatorial") lista.push("Hemograma", "Ureia e creatinina", "Sódio e potássio", "Glicemia", "PCR");
+    if (local.nivel === "uti" || local.nivel === "urgente") lista.push("Lactato", "Gasometria arterial", "Função hepática", "Coagulograma", "Hemoculturas", "Cultura de escarro");
+    const mrsa = a.micro && a.micro.mrsa || {};
+    const pseudo = a.micro && a.micro.pseudo || {};
+    if (Data.fatoresMRSA.some(f => mrsa[f.id]) || Data.fatoresPseudomonas.some(f => pseudo[f.id])) lista.push("Investigação microbiológica direcionada");
+    return [...new Set(lista)];
+  }
+
+  // ---- Medidas de suporte ---------------------------------------------
+  function suporte(a) {
+    const lista = [];
+    const alvo = a.retentor ? "88–92%" : "92–96%";
+    const spo2 = num(a.spo2);
+    const social = a.social || {};
+    if ((spo2 !== null && spo2 < (a.retentor ? 88 : 90)) || social.oxigenio || (a.rf && a.rf.altofluxo)) {
+      lista.push("Oxigenoterapia; meta de SpO₂ " + alvo + ".");
+    }
+    if ((a.rf && a.rf.choque) || (num(a.pas) !== null && a.pas < 90) || (num(a.pam) !== null && a.pam < 65)) {
+      lista.push("Avaliar reposição volêmica com cristaloide e acionar protocolo de sepse; considerar vasopressor se choque persistente.");
+    }
+    if ((a.atsMaj && a.atsMaj.vm) || (a.rf && (a.rf.exaustao || a.rf.confusaoAguda))) {
+      lista.push("Avaliar suporte ventilatório avançado e proteção de via aérea.");
+    }
+    if (!lista.length) lista.push("Sem medida de suporte adicional automaticamente indicada; manter reavaliação clínica.");
+    return lista;
+  }
+
+  // ---- Duração sugerida ---------------------------------------------------
+  function duracao(a, local, ats) {
+    const mrsa = a.micro && a.micro.mrsa || {};
+    const pseudo = a.micro && a.micro.pseudo || {};
+    const mrsaPositivo = Data.fatoresMRSA.some(f => mrsa[f.id]);
+    const pseudoPositivo = Data.fatoresPseudomonas.some(f => pseudo[f.id]);
+    if (local.nivel === "uti" || local.nivel === "urgente" || ats.grave) return Data.duracao.grave;
+    if (mrsaPositivo || pseudoPositivo) return Data.duracao.individualizar;
+    return Data.duracao.naoComplicada;
+  }
+
+  // ---- Função mestre: roda tudo de uma vez --------------------------------
+  function avaliar(a) {
+    const rf = redFlagsTotais(a);
+    const curb = calcCURB65(a);
+    const crb = calcCRB65(a);
+    const psi = calcPSI(a);
+    const ats = calcATS(a);
+    const diag = diagnostico(a);
+    const local = localTratamento(a, rf, curb, psi, ats);
+    const abx = antibiotico(a, local, diag);
+    const ex = exames(a, local);
+    const sup = suporte(a);
+    const dur = duracao(a, local, ats);
+    return { redFlags: rf, curb, crb, psi, ats, diagnostico: diag, local, antibiotico: abx, exames: ex, suporte: sup, duracao: dur };
+  }
+
+  return { nitrogen, redFlagsAutomaticos, redFlagsManuais, redFlagsTotais, calcCURB65, calcCRB65, calcPSI, calcATS, diagnostico, localTratamento, antibiotico, exames, suporte, duracao, avaliar };
+
+})(window.PACData);
+
+</script>
+<script>
+/* ==========================================================================
+   CAMADA 3 — INTERFACE (UI)
+   ==========================================================================
+   Responsável por: desenhar os formulários (a partir das listas definidas em
+   data.js — assim, adicionar um novo item de checklist é editar data.js, não
+   mexer aqui), navegar entre etapas e transformar o que o médico marcou em
+   um objeto `answers`. Depois disso, delega TODO o cálculo para o
+   window.PACEngine e toda a montagem do resultado final para o
+   window.PACOutput. Esta camada não decide nenhuma conduta clínica.
+   ========================================================================== */
+
+window.PACUi = (function (Data, Engine) {
+  const $ = id => document.getElementById(id);
+  const val = id => ($(id) ? $(id).value : "");
+  const checked = id => ($(id) ? $(id).checked : false);
+  const totalSteps = 7;
+  let currentStep = 1;
+  const stepNames = ["Triagem", "Diagnóstico", "Comorbidades / PSI", "Gravidade", "Local de tratamento", "Risco microbiológico", "Revisão"];
+
+  // ---- Renderização de checklists a partir de data.js ---------------------
+  function renderChecklist(containerId, items, prefix) {
+    const el = $(containerId);
+    if (!el) return;
+    el.innerHTML = items.map(i =>
+      `<label class="choice"><input type="checkbox" id="${prefix}_${i.id}"> ${i.label}</label>`
+    ).join("");
+  }
+
+  function initForms() {
+    renderChecklist("rfContainer", Data.redFlagsManuais, "rf");
+    renderChecklist("sintomasContainer", Data.sintomas, "s");
+    renderChecklist("comorbContainer", Data.comorbidades, "com");
+    renderChecklist("atsMajContainer", Data.atsMaiores, "atsmaj");
+    renderChecklist("atsMinContainer", Data.atsMenores, "atsmin");
+    renderChecklist("socialContainer", Data.fatoresSociais, "social");
+    renderChecklist("mrsaContainer", Data.fatoresMRSA, "mrsa");
+    renderChecklist("pseudoContainer", Data.fatoresPseudomonas, "pseudo");
+  }
+
+  // ---- Leitura do formulário -> objeto `answers` para o ENGINE -----------
+  function readGroup(items, prefix) {
+    const out = {};
+    items.forEach(i => { out[i.id] = checked(prefix + "_" + i.id); });
+    return out;
+  }
+
+  function getAnswers() {
+    return {
+      idade: val("idade"), sexo: val("sexo"),
+      fr: val("fr"), fc: val("fc"), pas: val("pas"), pad: val("pad"), pam: val("pam"),
+      spo2: val("spo2"), temp: val("temp"),
+      ureiaValor: val("ureiaValor"), ureiaTipo: val("ureiaTipo"),
+      retentor: val("retentor") === "sim",
+      rf: readGroup(Data.redFlagsManuais, "rf"),
+      sintomas: readGroup(Data.sintomas, "s"),
+      infiltrado: val("infiltrado"), comunitaria: val("comunitaria"), alternativo: checked("alternativo"),
+      comorb: readGroup(Data.comorbidades, "com"),
+      psiLabs: { ph: val("ph"), sodio: val("sodio"), glicemia: val("glicemia"), hto: val("hto"), derrame: checked("derrame") },
+      atsMaj: readGroup(Data.atsMaiores, "atsmaj"),
+      atsMin: readGroup(Data.atsMenores, "atsmin"),
+      social: readGroup(Data.fatoresSociais, "social"),
+      micro: {
+        mrsa: readGroup(Data.fatoresMRSA, "mrsa"),
+        pseudo: readGroup(Data.fatoresPseudomonas, "pseudo"),
+        alergia: checked("alergia"), esbl: checked("esbl"),
+      },
+    };
+  }
+
+  // ---- Navegação entre etapas ---------------------------------------------
+  function setProgress() {
+    $("progressBar").style.width = ((currentStep / totalSteps) * 100) + "%";
+    $("stepLabel").textContent = "Etapa " + currentStep + " de " + totalSteps;
+    $("stepName").textContent = stepNames[currentStep - 1];
+  }
+
+  function showStep(n) {
+    document.querySelectorAll(".step").forEach(s => s.classList.remove("active"));
+    const id = n === totalSteps + 1 ? "step-result" : "step-" + n;
+    $(id).classList.add("active");
+    currentStep = n;
+    if (n <= totalSteps) setProgress();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (n === totalSteps) buildReview();
+  }
+
+  function nextStep() {
+    if (!validateStep(currentStep)) return;
+    showStep(currentStep + 1);
+  }
+  function prevStep() { if (currentStep > 1) showStep(currentStep - 1); }
+
+  function validateStep(step) {
+    if (step === 1) {
+      const obrig = ["idade", "fr", "fc", "pas", "pad", "spo2", "temp"];
+      for (const id of obrig) {
+        if (!val(id)) { alert("Preencha todos os sinais vitais obrigatórios."); $(id).focus(); return false; }
+      }
+    }
+    if (step === 2) {
+      if (!val("infiltrado") || !val("comunitaria")) { alert("Informe o resultado da imagem e o contexto de aquisição."); return false; }
+    }
+    return true;
+  }
+
+  // ---- Previews ao vivo (usam o ENGINE, nunca calculam nada aqui) --------
+  function updateLive() {
+    const a = getAnswers();
+    const rf = Engine.redFlagsTotais(a);
+    const graves = rf.filter(f => f.grave);
+    if (!rf.length) { $("triageAlert").innerHTML = ""; return; }
+    const cls = graves.length ? "danger" : "warn";
+    const prefixo = graves.length ? "Sinal(is) de alerta grave(s) — indicação de emergência:" : "Sinal(is) de alerta presente(s) — atenção, mas sem indicação automática de emergência:";
+    $("triageAlert").innerHTML = '<div class="alert ' + cls + '"><strong>' + prefixo + '</strong> ' + rf.map(f => f.label).join(", ") + '</div>';
+  }
+
+  function updateDiagnosticPreview() {
+    const a = getAnswers();
+    if (!a.infiltrado) { $("diagnosticAlert").innerHTML = ""; return; }
+    const diag = Engine.diagnostico(a);
+    const cls = diag.confirmed ? "ok" : "warn";
+    $("diagnosticAlert").innerHTML = '<div class="alert ' + cls + '">' + diag.label + '</div>';
+  }
+
+  function updateSeverityPreview() {
+    const a = getAnswers();
+    const curb = Engine.calcCURB65(a);
+    const crb = Engine.calcCRB65(a);
+    const psi = Engine.calcPSI(a);
+    const ats = Engine.calcATS(a);
+    $("severityPreview").innerHTML =
+      '<div class="alert info"><strong>CURB-65:</strong> ' + curb.score + '/5 &nbsp;|&nbsp; ' +
+      '<strong>CRB-65:</strong> ' + crb.score + '/4 &nbsp;|&nbsp; ' +
+      '<strong>PSI:</strong> Classe ' + psi.classe + ' &nbsp;|&nbsp; ' +
+      '<strong>ATS/IDSA:</strong> ' + ats.majCount + ' maior(es), ' + ats.minCount + ' menor(es)</div>';
+    if (psi.disponivel && psi.labsFaltando > 0) {
+      $("severityPreview").innerHTML += '<p class="missing">Alguns exames do PSI não foram informados (tratados como normais) — a classe real pode ser maior.</p>';
+    }
+  }
+
+  function buildReview() {
+    const a = getAnswers();
+    const r = Engine.avaliar(a);
+    $("reviewBox").innerHTML = `
+      <div class="summary-section"><h3>Diagnóstico</h3><span class="badge">${r.diagnostico.label}</span></div>
+      <div class="summary-section"><h3>Escores</h3><p>CURB-65: <strong>${r.curb.score}</strong> | CRB-65: <strong>${r.crb.score}</strong> | PSI: <strong>Classe ${r.psi.classe}</strong> | ATS/IDSA: <strong>${r.ats.majCount}</strong> maior(es), <strong>${r.ats.minCount}</strong> menor(es)</p></div>
+      <div class="summary-section"><h3>Destino preliminar</h3><p><strong>${r.local.texto}</strong></p></div>
+      <div class="summary-section"><h3>Riscos microbiológicos</h3><p>MRSA: <strong>${Data.fatoresMRSA.some(f=>a.micro.mrsa[f.id])?"Sim":"Não"}</strong> | Pseudomonas: <strong>${Data.fatoresPseudomonas.some(f=>a.micro.pseudo[f.id])?"Sim":"Não"}</strong></p></div>`;
+  }
+
+  function generateResult() {
+    const a = getAnswers();
+    const r = Engine.avaliar(a);
+    window.PACOutput.render(r, a);
+    showStep(totalSteps + 1);
+  }
+
+  function resetAll() {
+    document.getElementById("pacForm").reset();
+    $("resultContent").innerHTML = "";
+    showStep(1);
+    updateLive();
+    updateDiagnosticPreview();
+    updateSeverityPreview();
+  }
+
+  function wireEvents() {
+    document.addEventListener("input", (e) => {
+      updateLive();
+      updateDiagnosticPreview();
+      updateSeverityPreview();
+    });
+    document.addEventListener("change", (e) => {
+      updateLive();
+      updateDiagnosticPreview();
+      updateSeverityPreview();
+    });
+  }
+
+  function init() {
+    initForms();
+    wireEvents();
+    setProgress();
+    updateLive();
+  }
+
+  return { init, nextStep, prevStep, showStep, generateResult, resetAll, getAnswers };
+
+})(window.PACData, window.PACEngine);
+
+document.addEventListener("DOMContentLoaded", window.PACUi.init);
+
+</script>
+<script>
+/* ==========================================================================
+   CAMADA 4 — SAÍDA / EXPORTAÇÃO (OUTPUT)
+   ==========================================================================
+   Pega o resultado já calculado pelo ENGINE (camada 2) e decide como ele é
+   apresentado para fora do sistema: tela de resultado, impressão/PDF,
+   cópia de texto. Se amanhã vocês quiserem exportar em outro formato
+   (enviar por e-mail, gerar PDF estruturado, integrar com prontuário), a
+   mudança entra aqui — as camadas 1 e 2 não precisam ser tocadas.
+   ========================================================================== */
+
+window.PACOutput = (function () {
+
+  function badgeClass(nivel) {
+    if (nivel === "urgente" || nivel === "uti") return "danger";
+    if (nivel === "enfermaria" || nivel === "observacao" || nivel === "reavaliar") return "warn";
+    return "ok";
+  }
+
+  function render(r, a) {
+    const cls = badgeClass(r.local.nivel);
+
+    const abxHtml = r.antibiotico.map(([titulo, linhas]) =>
+      `<p><strong>${titulo}</strong></p><ul>${linhas.map(l => "<li>" + l + "</li>").join("")}</ul>`
+    ).join("");
+
+    const curbItens = r.curb.itens.length ? r.curb.itens.map(x => "<li>" + x + "</li>").join("") : "<li>Nenhum critério pontuado.</li>";
+    const psiItens = (r.psi.itens || []).length ? r.psi.itens.map(x => `<li>${x[0]} (+${x[1]})</li>`).join("") : "";
+    const dadosIncompletos = r.curb.incompleto || r.psi.labsFaltando > 0;
+
+    document.getElementById("resultContent").innerHTML = `
+      <div class="print-header-only">
+        <div>
+          <div class="field-line"><b>Paciente:</b> ________________________</div>
+          <div class="field-line"><b>Registro:</b> ________________________</div>
+        </div>
+        <div>
+          <div class="field-line"><b>Data/hora:</b> ________________________</div>
+          <div class="field-line"><b>Responsável:</b> ________________________</div>
+        </div>
+      </div>
+
+      <div class="alert ${cls}"><strong>${r.diagnostico.label}</strong><br>
+        <span class="badge">${r.local.badge}</span> ${r.local.texto}
+        <p style="margin:6px 0 0; font-weight:400;">${r.local.motivo}</p>
+      </div>
+
+      ${dadosIncompletos ? '<div class="alert warn"><strong>Atenção:</strong> há exames não informados (ureia/BUN e/ou labs do PSI) — a estratificação pode estar subestimada.</div>' : ""}
+
+      <div class="summary-section"><h3>Sinais de alerta</h3>
+        ${r.redFlags.length ? "<ul>" + r.redFlags.map(x => "<li>" + x.label + (x.grave ? " <em>(grave)</em>" : "") + "</li>").join("") + "</ul>" : "<p>Nenhum sinal de alerta identificado.</p>"}
+      </div>
+
+      <div class="summary-section"><h3>Estratificação de gravidade</h3>
+        <p><strong>CURB-65: ${r.curb.score}/5</strong></p><ul>${curbItens}</ul>
+        <p><strong>CRB-65: ${r.crb.score}/4</strong></p>
+        <p><strong>PSI: Classe ${r.psi.classe}</strong>${r.psi.pontos !== null && r.psi.pontos !== undefined ? " (" + r.psi.pontos + " pontos)" : ""} — ${r.psi.textoExtra || ""}</p>
+        ${psiItens ? "<ul>" + psiItens + "</ul>" : ""}
+        <p><strong>ATS/IDSA:</strong> ${r.ats.majCount} maior(es), ${r.ats.minCount} menor(es)${r.ats.grave ? " — critérios de gravidade presentes" : ""}</p>
+        ${(r.ats.majItens.length || r.ats.minItens.length) ? "<ul>" + r.ats.majItens.concat(r.ats.minItens).map(x => "<li>" + x + "</li>").join("") + "</ul>" : ""}
+      </div>
+
+      <div class="summary-section"><h3>Exames sugeridos</h3><ul>${r.exames.map(x => "<li>" + x + "</li>").join("")}</ul></div>
+
+      <div class="summary-section"><h3>Medidas de suporte</h3><ul>${r.suporte.map(x => "<li>" + x + "</li>").join("")}</ul></div>
+
+      <div class="summary-section"><h3>Antibioticoterapia empírica</h3>${abxHtml}</div>
+
+      <div class="summary-section"><h3>Duração sugerida</h3><p>${r.duracao}</p></div>
+
+      <div class="summary-section"><h3>Critérios de estabilidade clínica (para transição VO / alta)</h3>
+        <ul>${window.PACData.criteriosEstabilidade.map(x => "<li>" + x + "</li>").join("")}</ul>
+        <p style="font-size:12.5px; color:var(--muted);">Manter critérios por 48h antes de suspender antibiótico ou dar alta.</p>
+      </div>
+
+      <div class="summary-section"><h3>Reavaliação</h3>
+        <ul>
+          <li>Não retardar antibiótico em paciente grave para aguardar exames.</li>
+          <li>Reavaliar diariamente resposta clínica, culturas, possibilidade de descalonamento e transição IV→VO.</li>
+        </ul>
+      </div>`;
+  }
+
+  async function copyResult() {
+    try {
+      await navigator.clipboard.writeText(document.getElementById("resultContent").innerText);
+      alert("Resumo copiado.");
+    } catch (e) {
+      alert("Não foi possível copiar automaticamente. Selecione o texto e copie manualmente.");
+    }
+  }
+
+  function printResult() {
+    window.print();
+  }
+
+  return { render, copyResult, printResult };
+
+})();
+
+</script>
+</body>
+</html>
